@@ -1,17 +1,10 @@
 from fastapi import FastAPI
-from dotenv import load_dotenv
-import os
-from sqlalchemy import create_engine
-from sqlalchemy_utils import create_database, database_exists
+from database import db_manager
+from contextlib import asynccontextmanager
 
-load_dotenv()
-DATABASE_URL = os.getenv("DATABASE_URL")
-if DATABASE_URL is None:
-    raise RuntimeError("Environment variables not found! Try again later")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await db_manager.init_db()
+    yield
 
-app = FastAPI()
-
-engine = create_engine(url=DATABASE_URL)
-if not database_exists(engine.url):
-    create_database(engine.url)
-conn = engine.connect()
+app = FastAPI(lifespan=lifespan)
