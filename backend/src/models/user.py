@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 
 # User's representation in database
-class User(BaseModel):
+class UserModel(BaseModel):
     id: str = Field(description="User's email")
     username: str
     email: EmailStr

@@ -1,4 +1,3 @@
-// Use strict pylance + formatter
 {
     "python.analysis.typeCheckingMode": "strict",
     "[python]": {

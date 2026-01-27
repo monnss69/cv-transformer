@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, Any
 from models.misc import MonthYear
+from jsonpatch import JsonPatch  # type: ignore
 from pydantic import BaseModel, EmailStr, Field
 
 
-# Resume sections
+# Misc models for resumes
 class PersonalDetails(BaseModel):
     job_title: Optional[str] = None
     full_name: Optional[str] = None
@@ -35,12 +36,84 @@ class Summary(BaseModel):
     content: Optional[str] = None
 
 
-class Resume(BaseModel):
+#############################################
+# ============= RESPONSE MODEL =============#
+#############################################
+
+
+# Response model for GET/
+class ResumeListResponse(BaseModel):
+    id: str = Field(description="Resume UUID")
+    title: str = Field(description="Resume title")
+    created_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+    updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+
+
+# Response model for GET/{resume_id}
+class ResumeResponse(BaseModel):
     id: str = Field(description="Resume UUID")
     user_id: EmailStr = Field(description="User email (pkey)")
+    title: str = Field(description="Resume title", default="Untitled Resume")
     created_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
     updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
     personal_details: Optional[PersonalDetails] = None
     employments: Optional[List[Employment]] = None
     skills: Optional[List[Skill]] = None
     summaries: Optional[List[Summary]] = None
+
+
+# Response model for POST/
+class ResumeCreateResponse(BaseModel):
+    id: str = Field(description="Resume UUID")
+    title: str = Field(description="Resume title")
+    created_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+    updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+
+
+#############################################
+# ============= REQUEST MODEL ==============#
+#############################################
+
+
+# Request model for POST/
+class ResumeCreateRequest(BaseModel):
+    title: str = Field(description="Resume title", default="Untitled Resume")
+
+
+# Request model for PATCH/{resume_id}
+class ResumePatchRequest(BaseModel):
+    title: str = Field(description="Resume title")
+    updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+    personal_details: Optional[PersonalDetails] = None
+    employments: Optional[List[Employment]] = None
+    skills: Optional[List[Skill]] = None
+    summaries: Optional[List[Summary]] = None
+
+
+#############################################
+# ============== RESUME MODEL ==============#
+#############################################
+
+
+class ResumeModel(BaseModel):
+    id: str = Field(description="Resume UUID")
+    user_id: EmailStr = Field(description="User email (pkey)")
+    title: str = Field(description="Resume title")
+    created_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+    updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
+    personal_details: Optional[PersonalDetails] = None
+    employments: Optional[List[Employment]] = None
+    skills: Optional[List[Skill]] = None
+    summaries: Optional[List[Summary]] = None
+
+    def generate_patch_diff(self, patch_req: ResumePatchRequest) -> list[Any]:
+        # Create a dict of original object and updated object
+        ori_obj = self.model_dump()
+
+        new_obj = ori_obj.copy()
+        patch_dict = patch_req.model_dump(exclude_unset=True, exclude_none=True)
+        new_obj.update(patch_dict)
+
+        # Generate JSON Patch diff
+        patch = JsonPatch.from_diff(ori_obj, new_obj)  # type: ignore
+        return list(patch)
