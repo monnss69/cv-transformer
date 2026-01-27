@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import uuid4
 from typing import List, Optional, Any
 from models.misc import MonthYear
 from jsonpatch import JsonPatch  # type: ignore
@@ -106,7 +107,22 @@ class ResumeModel(BaseModel):
     skills: Optional[List[Skill]] = None
     summaries: Optional[List[Summary]] = None
 
-    def generate_patch_diff(self, patch_req: ResumePatchRequest) -> list[Any]:
+    @classmethod
+    def from_create_req(
+        cls, req: ResumeCreateRequest, user_id: EmailStr
+    ) -> "ResumeModel":
+        now = datetime.now(timezone.utc).timestamp()
+        return cls(
+            id=str(uuid4()),
+            user_id=user_id,
+            title=req.title,
+            created_at=now,
+            updated_at=now,
+        )
+
+    def generate_patch_diff(
+        self, patch_req: ResumePatchRequest
+    ) -> list[dict[str, Any]]:
         # Create a dict of original object and updated object
         ori_obj = self.model_dump()
 
