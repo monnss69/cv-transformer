@@ -1,5 +1,5 @@
 from typing import Any
-from models.resume import ResumeModel
+from src.models.resume import ResumeModel
 from azure.cosmos.aio import ContainerProxy
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 

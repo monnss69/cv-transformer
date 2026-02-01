@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status, HTTPException, Response
-from models.resume import (
+from src.models.resume import (
     ResumeCreateRequest,
     ResumeCreateResponse,
     ResumeListResponse,
@@ -7,14 +7,14 @@ from models.resume import (
     ResumeResponse,
     ResumeModel,
 )
-from dataaccess.resume import (
+from src.dataaccess.resume import (
     create_resume,
     delete_resume,
     get_resume,
     list_resumes,
     patch_resume,
 )
-from utils.dependencies import get_authenticated_user, get_resume_container
+from src.utils.dependencies import get_authenticated_user, get_resume_container
 from azure.cosmos.aio import ContainerProxy
 
 router = APIRouter(prefix="/resume")
@@ -56,6 +56,7 @@ async def list_resumes_(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error listing resumes: {e}",
         )
+
     return [
         ResumeListResponse(
             id=resume.id,

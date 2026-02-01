@@ -1,6 +1,6 @@
 from fastapi import Header
 from azure.cosmos.aio import ContainerProxy
-from database import (
+from src.database import (
     db_manager,
     RESUME_CONTAINER,
     RESUME_DB,

@@ -41,7 +41,6 @@ class UserRegisterRequest(BaseModel):
 
 # Request model for POST /change_password
 class UserChangePasswordRequest(BaseModel):
-    user_id: EmailStr
     old_password: str
     new_password: str
 

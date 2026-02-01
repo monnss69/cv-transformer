@@ -1,27 +1,54 @@
 from typing import Any
 from azure.cosmos.aio import ContainerProxy
-from models.user import UserModel
+from src.models.user import UserModel
+from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 
 
-async def create_user(data: UserModel, container: ContainerProxy) -> None:
-    raise NotImplementedError("create_user is not implemented")
+async def create_user(data: UserModel, container: ContainerProxy):
+    try:
+        await container.create_item(body=data.model_dump())
+    except CosmosHttpResponseError as e:
+        raise ValueError(f"Failed to create user: {e.message}")
 
 
 async def get_user(user_id: str, container: ContainerProxy) -> UserModel | None:
-    raise NotImplementedError("get_user is not implemented")
+    try:
+        response = await container.read_item(item=user_id, partition_key=user_id)
+        return UserModel(**response)
+    except CosmosResourceNotFoundError:
+        return None
+    except CosmosHttpResponseError as e:
+        raise ValueError(f"Failed to get user: {e.message}")
 
 
 async def change_password(
     user_id: str, old_password: str, new_password: str, container: ContainerProxy
 ) -> bool:
-    raise NotImplementedError("change_password is not implemented")
+    try:
+        response = await container.read_item(item=user_id, partition_key=user_id)
+        user_model = UserModel(**response)
+
+        # TODO: Update password logic, if old password incorrect return False
+        return True
+    except CosmosHttpResponseError as e:
+        raise ValueError(f"Failed to change password: {e.message}")
 
 
 async def patch_user(
     user_id: str, patch_ops: list[dict[str, Any]], container: ContainerProxy
 ) -> bool:
-    raise NotImplementedError("patch_user is not implemented")
+    try:
+        await container.patch_item(
+            item=user_id, partition_key=user_id, patch_operations=patch_ops
+        )
+        return True
+    except CosmosHttpResponseError as e:
+        raise ValueError(f"Failed to patch user: {e.message}")
 
 
 async def delete_user(user_id: str, container: ContainerProxy) -> bool:
-    raise NotImplementedError("delete_user is not implemented")
+    try:
+        await container.delete_item(item=user_id, partition_key=user_id)
+        return True
+    except CosmosHttpResponseError as e:
+        raise ValueError(f"Failed to delete user: {e.message}")

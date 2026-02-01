@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from azure.cosmos.aio import ContainerProxy
-from dataaccess.user import (
+from src.dataaccess.user import (
     change_password,
     create_user,
     delete_user,
     get_user,
     patch_user,
 )
-from models.user import (
+from src.models.user import (
     UserChangePasswordRequest,
     UserPatchRequest,
     UserRegisterRequest,
@@ -15,9 +15,19 @@ from models.user import (
     UserResponse,
     UserModel,
 )
-from utils.dependencies import get_user_container
+from src.utils.dependencies import get_user_container, get_authenticated_user
 
 router = APIRouter(prefix="/user")
+
+
+def require_self(
+    user_id: str, authenticated_id: str = Depends(get_authenticated_user)
+) -> None:
+    if authenticated_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not allowed to view this resource",
+        )
 
 
 @router.post(
@@ -32,8 +42,6 @@ async def register_user_(
     user_model = UserModel.from_register_req(req=req)
     try:
         await create_user(user_model, user_container)
-    except NotImplementedError as e:
-        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -42,16 +50,14 @@ async def register_user_(
     return UserRegisterResponse(**user_model.model_dump())
 
 
-# TODO: Guard it so that only authenticated user can see it
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user_(
     user_id: str,
+    _: None = Depends(require_self),
     user_container: ContainerProxy = Depends(get_user_container),
 ):
     try:
         user = await get_user(user_id=user_id, container=user_container)
-    except NotImplementedError as e:
-        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -64,29 +70,31 @@ async def get_user_(
     return UserResponse(**user.model_dump())
 
 
-# TODO: Guard it so that only authenticated user can use it
 @router.post("/{user_id}/change_password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password_(
     req: UserChangePasswordRequest,
+    user_id: str,
+    _: None = Depends(require_self),
     user_container: ContainerProxy = Depends(get_user_container),
 ):
     try:
-        updated = await change_password(
-            user_id=str(req.user_id),
+        changed = await change_password(
+            user_id=user_id,
             old_password=req.old_password,
             new_password=req.new_password,
             container=user_container,
         )
-    except NotImplementedError as e:
-        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error changing password: {e}",
         )
-    if not updated:
-        return Response(status_code=status.HTTP_404_NOT_FOUND)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    if not changed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Old password is incorrect",
+        )
 
 
 # TODO: Guard it so that only authenticated user can see it
@@ -94,12 +102,11 @@ async def change_password_(
 async def patch_user_(
     user_id: str,
     req: UserPatchRequest,
+    _: None = Depends(require_self),
     user_container: ContainerProxy = Depends(get_user_container),
 ):
     try:
         user = await get_user(user_id=user_id, container=user_container)
-    except NotImplementedError as e:
-        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -113,8 +120,6 @@ async def patch_user_(
         updated = await patch_user(
             user_id=user_id, patch_ops=patch_ops, container=user_container
         )
-    except NotImplementedError as e:
-        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -125,16 +130,14 @@ async def patch_user_(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# TODO: Guard it so that only authenticated user can see it
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user_(
     user_id: str,
+    _: None = Depends(require_self),
     user_container: ContainerProxy = Depends(get_user_container),
 ):
     try:
         deleted = await delete_user(user_id=user_id, container=user_container)
-    except NotImplementedError as e:
-        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
