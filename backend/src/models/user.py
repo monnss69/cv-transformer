@@ -51,6 +51,12 @@ class UserPatchRequest(BaseModel):
     updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
 
 
+# Request model for POST /login
+class UserLoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
 #############################################
 # ============== USER MODEL ===============#
 #############################################
@@ -60,16 +66,24 @@ class UserPatchRequest(BaseModel):
 class UserModel(BaseModel):
     id: str = Field(description="User's email")
     username: str
+    password: str
+    salt: str
     email: EmailStr
+    refresh_token: str
     created_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
     updated_at: float = Field(default_factory=datetime.now(timezone.utc).timestamp)
 
     @classmethod
-    def from_register_req(cls, req: UserRegisterRequest) -> "UserModel":
+    def from_register_req(
+        cls, req: UserRegisterRequest, salt: str, hashed: str, refresh_token: str = ""
+    ) -> "UserModel":
         now = datetime.now(timezone.utc).timestamp()
         return cls(
             id=req.email,
             username=req.username,
+            password=hashed,
+            salt=salt,
+            refresh_token=refresh_token,
             email=req.email,
             created_at=now,
             updated_at=now,

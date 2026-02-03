@@ -1,4 +1,4 @@
-from fastapi import Header
+from fastapi import Header, HTTPException
 from azure.cosmos.aio import ContainerProxy
 from src.database import (
     db_manager,
@@ -7,6 +7,7 @@ from src.database import (
     USER_CONTAINER,
     USER_DB,
 )
+from azure.cosmos.exceptions import CosmosHttpResponseError
 
 
 async def get_resume_container() -> ContainerProxy:
@@ -29,6 +30,13 @@ def get_authenticated_user(x_token: str = Header(...)) -> str:
     return token
 
 
-def check_auth_status(x_token: str = Header(...)) -> bool:
+async def check_auth_status(x_token: str = Header(...)) -> bool:
     # TODO: Replace with real auth check, raise HTTPException if failed
+    _, _, token = x_token.partition(" ")
+    user_container = await get_user_container()
+
+    try:
+        _ = await user_container.read_item(item=token, partition_key=token)
+    except CosmosHttpResponseError:
+        raise HTTPException(status_code=403, detail="Access denied")
     return True

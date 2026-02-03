@@ -1,12 +1,14 @@
 from typing import Any
 from azure.cosmos.aio import ContainerProxy
+from backend.src.utils.user import hash_password, verify_password
 from src.models.user import UserModel
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 
 
-async def create_user(data: UserModel, container: ContainerProxy):
+async def create_user(data: UserModel, container: ContainerProxy) -> str:
     try:
-        await container.create_item(body=data.model_dump())
+        item = await container.create_item(body=data.model_dump())
+        return item["id"]
     except CosmosHttpResponseError as e:
         raise ValueError(f"Failed to create user: {e.message}")
 
@@ -28,7 +30,19 @@ async def change_password(
         response = await container.read_item(item=user_id, partition_key=user_id)
         user_model = UserModel(**response)
 
-        # TODO: Update password logic, if old password incorrect return False
+        if not verify_password(old_password, user_model.salt, user_model.password):
+            return False  # Old password does not match
+        salt, hashed_password = hash_password(new_password)
+
+        # Create patch operations and use it for more efficient update
+        patch_ops = [
+            {"op": "replace", "path": "/password", "value": hashed_password},
+            {"op": "replace", "path": "/salt", "value": salt},
+        ]
+
+        await container.patch_item(
+            item=user_id, partition_key=user_id, patch_operations=patch_ops
+        )
         return True
     except CosmosHttpResponseError as e:
         raise ValueError(f"Failed to change password: {e.message}")
