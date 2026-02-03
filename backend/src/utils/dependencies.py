@@ -1,4 +1,4 @@
-from fastapi import Header, HTTPException
+from fastapi import Cookie, HTTPException
 from azure.cosmos.aio import ContainerProxy
 from src.database import (
     db_manager,
@@ -8,6 +8,7 @@ from src.database import (
     USER_DB,
 )
 from azure.cosmos.exceptions import CosmosHttpResponseError
+from src.utils.user import decode_jwt_token
 
 
 async def get_resume_container() -> ContainerProxy:
@@ -22,21 +23,25 @@ async def get_user_container() -> ContainerProxy:
     )
 
 
-def get_authenticated_user(x_token: str = Header(...)) -> str:
-    # Get the token, remove "Bearer" part
-    _, _, token = x_token.partition(" ")
+def get_authenticated_user(access_token: str = Cookie(...)) -> str:
+    try:
+        user_id = decode_jwt_token(access_token)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Access denied")
 
-    # TODO: Do id extraction from token
-    return token
+    return user_id
 
 
-async def check_auth_status(x_token: str = Header(...)) -> bool:
-    # TODO: Replace with real auth check, raise HTTPException if failed
-    _, _, token = x_token.partition(" ")
+async def check_auth_status(access_token: str = Cookie(...)) -> bool:
+    try:
+        user_id = decode_jwt_token(access_token)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Access denied")
+
     user_container = await get_user_container()
 
     try:
-        _ = await user_container.read_item(item=token, partition_key=token)
+        _ = await user_container.read_item(item=user_id, partition_key=user_id)
     except CosmosHttpResponseError:
         raise HTTPException(status_code=403, detail="Access denied")
     return True

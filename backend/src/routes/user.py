@@ -49,9 +49,11 @@ async def register_user_(
 ):
     hashed, salt = hash_password(req.password)
     refresh_token = create_refresh_token()
+
     user_model = UserModel.from_register_req(
         req=req, salt=salt, hashed=hashed, refresh_token=refresh_token
     )
+
     try:
         user_id = await create_user(user_model, user_container)
         access_token = create_jwt_access_token(user_id=user_id)
@@ -87,7 +89,7 @@ async def login_user_(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
-    if not verify_password(req.password, user.password, user.salt):
+    if not verify_password(req.password, user.salt, user.password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
         )

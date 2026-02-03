@@ -1,6 +1,6 @@
 from typing import Any
 from azure.cosmos.aio import ContainerProxy
-from backend.src.utils.user import hash_password, verify_password
+from src.utils.user import hash_password, verify_password
 from src.models.user import UserModel
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 
@@ -32,7 +32,7 @@ async def change_password(
 
         if not verify_password(old_password, user_model.salt, user_model.password):
             return False  # Old password does not match
-        salt, hashed_password = hash_password(new_password)
+        hashed_password, salt = hash_password(new_password)
 
         # Create patch operations and use it for more efficient update
         patch_ops = [

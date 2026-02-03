@@ -11,7 +11,7 @@ load_dotenv()
 
 # Hacks to not trigger pylance check
 _JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-ALGORITHM = "SHA256"
+ALGORITHM = "HS512"
 if _JWT_SECRET_KEY is None:
     raise KeyError("Environment variable not found.")
 JWT_SECRET_KEY: str = _JWT_SECRET_KEY
@@ -27,9 +27,8 @@ def hash_password(password: str) -> tuple[str, str]:
 def verify_password(password: str, salt: str, hashed: str) -> bool:
     password_bytes = password.encode("utf-8")
     salt_bytes = salt.encode("utf-8")
-    hashed_bytes = hashed.encode("utf-8")
     re_hashed = hashpw(password_bytes, salt_bytes)
-    return re_hashed == hashed_bytes
+    return re_hashed.decode("utf-8") == hashed
 
 
 def create_jwt_access_token(user_id: str):
