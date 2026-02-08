@@ -58,7 +58,7 @@ async def register_user_(
         user_id = await create_user(user_model, user_container)
         access_token = create_jwt_access_token(user_id=user_id)
         res.set_cookie(
-            key="access_token", value=f"Bearer {access_token}", httponly=True
+            key="access_token", value=f"{access_token}", httponly=True
         )  # TODO: Secure in prod
         res.set_cookie(
             key="refresh_token", value=refresh_token, httponly=True
@@ -95,18 +95,21 @@ async def login_user_(
         )
 
     access_token = create_jwt_access_token(user_id=req.email)
-    res.set_cookie(key="access_token", value=f"Bearer {access_token}", httponly=True)
+
+    res.status_code = status.HTTP_204_NO_CONTENT
+    res.set_cookie(key="access_token", value=f"{access_token}", httponly=True)
     res.set_cookie(
         key="refresh_token", value=user.refresh_token, httponly=True
     )  # TODO: Secure in prod
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return res
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout_user_(res: Response):
+    res.status_code = status.HTTP_204_NO_CONTENT
     res.delete_cookie(key="access_token")
     res.delete_cookie(key="refresh_token")
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return res
 
 
 @router.get("/{user_id}", response_model=UserResponse)

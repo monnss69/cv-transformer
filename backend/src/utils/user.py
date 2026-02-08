@@ -45,7 +45,7 @@ def create_refresh_token() -> str:
 
 def decode_jwt_token(token: str) -> str:
     data = jwt.decode(token, JWT_SECRET_KEY, ALGORITHM)
-    if "user_id" in data:
+    if "user_id" not in data:
         raise ValueError("Can not decode authentication token")
 
     return data["user_id"]

@@ -1,5 +1,6 @@
 from fastapi import Cookie, HTTPException
 from azure.cosmos.aio import ContainerProxy
+from jwt import ExpiredSignatureError
 from src.database import (
     db_manager,
     RESUME_CONTAINER,
@@ -28,6 +29,8 @@ def get_authenticated_user(access_token: str = Cookie(...)) -> str:
         user_id = decode_jwt_token(access_token)
     except ValueError:
         raise HTTPException(status_code=403, detail="Access denied")
+    except ExpiredSignatureError:
+        raise HTTPException(status_code=403, detail="Access token expired")
 
     return user_id
 
